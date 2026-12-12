@@ -253,12 +253,12 @@ is not left with an empty `$JWT`. Each localkeys verifying JWK carries
 JWT-SVID JWKS keys are issuer keys and do not use that binding. This
 version is operator-ready. It is not a Production claim.
 
-## AI24 — visor-session delivers VerifiedActorContext on fd 3
+## AI24 — visor-session delivers VerifiedActorContext on the actor pipe
 
 A complete visor-gateway mapping includes a sealed `verified_actor` object
 produced only after STS+DPoP verification. `visor-session` execs
-`mcp-visor serve -client-id … -session-id … -verified-actor-fd 3` and
-writes that JSON to a pipe dup2'd onto fd 3. Extra visor arguments cannot
+`mcp-visor serve -client-id … -session-id … -verified-actor-fd N` and
+writes that JSON to a dedicated pipe without overwriting existing descriptors. Extra visor arguments cannot
 set `-verified-actor-fd` or file aliases. MCP `tools/call` fields are
 never a source of this type. Hand-starting visor without that fd remains
 spoofable (Mode A). This is not a Production claim.

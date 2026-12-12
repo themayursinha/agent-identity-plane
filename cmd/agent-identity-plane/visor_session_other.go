@@ -2,8 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"os"
+)
 
-func execVisor(string, []string, []byte) error {
+func execVisor(string, []string, []byte, *os.File, *os.File) error {
 	return fmt.Errorf("visor-session: exec is supported on Unix only")
 }

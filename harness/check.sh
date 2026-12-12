@@ -34,7 +34,7 @@ record() {
 {
   echo "# Agent Identity Plane harness"
   echo
-  echo "Timestamp: $(date -u -Is)"
+  echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "Go: $(go version)"
   echo
 } > "${MANIFEST}"

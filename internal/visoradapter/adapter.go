@@ -8,7 +8,7 @@ import (
 )
 
 // Mapping is what visor-session consumes: spoofable-compat --client-id /
-// --session-id plus the sealed VerifiedActorContext written to fd 3.
+// --session-id plus the sealed VerifiedActorContext written to the actor pipe.
 type Mapping struct {
 	ClientID      string               `json:"client_id"`
 	SessionID     string               `json:"session_id"`

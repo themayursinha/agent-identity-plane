@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"runtime"
 	"syscall"
 
 	"github.com/themayursinha/agent-identity-plane/internal/visoradapter"
@@ -15,10 +14,10 @@ import (
 
 // execVisor replaces this process with mcp-visor so SIGTERM hits visor,
 // not a wrapper. The STS token is not in the child environment. actorJSON
-// is written to a pipe dup2'd onto fd 3 (CLOEXEC cleared). The write is
+// is written to a dedicated pipe (CLOEXEC cleared). The write is
 // non-blocking so a pipe smaller than the payload fails closed instead of
 // waiting for visor to become the reader.
-func execVisor(name string, args []string, actorJSON []byte) error {
+func execVisor(name string, args []string, actorJSON []byte, r, w *os.File) error {
 	path, err := exec.LookPath(name)
 	if err != nil {
 		return err
@@ -29,38 +28,17 @@ func execVisor(name string, args []string, actorJSON []byte) error {
 	if len(actorJSON) > visoradapter.MaxActorJSONBytes {
 		return fmt.Errorf("visor-session: verified actor context exceeds pipe-safe size")
 	}
-	r, w, err := os.Pipe()
-	if err != nil {
-		return err
-	}
 	if err := writeActorPipe(int(w.Fd()), actorJSON); err != nil {
-		_ = r.Close()
-		_ = w.Close()
 		return err
 	}
 	if err := w.Close(); err != nil {
-		_ = r.Close()
 		return err
 	}
-	rawFD := int(r.Fd())
-	if err := syscall.Dup2(rawFD, visorsession.ActorFD); err != nil {
-		_ = r.Close()
-		return err
-	}
-	if rawFD != visorsession.ActorFD {
-		_ = r.Close()
-		r = nil
-	}
-	if _, _, errno := syscall.Syscall(syscall.SYS_FCNTL, uintptr(visorsession.ActorFD), syscall.F_SETFD, 0); errno != 0 {
-		if r != nil {
-			_ = r.Close()
-		}
+	if _, _, errno := syscall.Syscall(syscall.SYS_FCNTL, r.Fd(), syscall.F_SETFD, 0); errno != 0 {
 		return errno
 	}
 	argv := append([]string{path}, args...)
-	err = syscall.Exec(path, argv, visorsession.ChildEnv(os.Environ()))
-	runtime.KeepAlive(r)
-	return err
+	return syscall.Exec(path, argv, visorsession.ChildEnv(os.Environ()))
 }
 
 // writeActorPipe places the whole payload with write(2) in non-blocking
