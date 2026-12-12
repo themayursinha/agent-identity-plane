@@ -35,6 +35,14 @@ jobs:
       - run: test ! -s /tmp/gofmt.out
       - run: go vet ./...
       - run: bash harness/check.sh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: themayursinha/mcp-visor
+          ref: 68502118a50ea345099ce4452124b732d501b02e
+          path: .visor
+          persist-credentials: false
+      - name: Verify the actor handoff with MCP Visor
+        run: python3 scripts/visor_handoff.py .visor
 
   vulncheck:
     name: Vulnerability scan
