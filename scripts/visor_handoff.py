@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     agent = root / "agent-identity-plane"
 
     def run(*args):
-        p = sp.run([agent, *args], stdout=sp.PIPE, text=True, timeout=10)
+        p = sp.run([agent, *args], stdout=sp.PIPE, text=True, timeout=10, check=False)
         if p.returncode:
             raise RuntimeError(args[0])
         return p.stdout.strip()
@@ -208,35 +208,35 @@ servers:
     sel.register(p.stdout, selectors.EVENT_READ)
     print(
         json.dumps(
-            dict(
-                jsonrpc="2.0",
-                id=0,
-                method="initialize",
-                params=dict(
-                    protocolVersion="2024-11-05",
-                    capabilities={},
-                    clientInfo=dict(name="smoke", version="1"),
-                ),
-            )
+            {
+                "jsonrpc": "2.0",
+                "id": 0,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "smoke", "version": "1"},
+                },
+            }
         ),
         file=p.stdin,
         flush=True,
     )
     assert sel.select(10) and "result" in json.loads(p.stdout.readline())
     print(
-        json.dumps(dict(jsonrpc="2.0", method="notifications/initialized")),
+        json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         file=p.stdin,
         flush=True,
     )
     for i, tool in enumerate(["github_pr", "alerts_read", "github_pr"], 1):
         print(
             json.dumps(
-                dict(
-                    jsonrpc="2.0",
-                    id=i,
-                    method="tools/call",
-                    params=dict(name=tool, arguments={}),
-                )
+                {
+                    "jsonrpc": "2.0",
+                    "id": i,
+                    "method": "tools/call",
+                    "params": {"name": tool, "arguments": {}},
+                }
             ),
             file=p.stdin,
             flush=True,
