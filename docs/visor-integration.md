@@ -23,11 +23,10 @@ process-start file descriptor. The two repositories stay separate.
 4. `-identity-only` returns that mapping as JSON and headers.
    `agent-identity-plane visor-session` POSTs to that endpoint with
    DPoP (one retry on `use_dpop_nonce`) and starts
-   `mcp-visor serve -client-id … -session-id … -verified-actor-fd 3`.
-   Before contacting the gateway, the launcher reserves fd 3 for the pipe.
-   If fd 3 is occupied, the launcher stops without overwriting it. Start
-   with stdin, stdout and stderr open and fd 3 free. After verification,
-   the launcher writes the JSON object to the pipe and execs visor.
+   `mcp-visor serve -client-id … -session-id … -verified-actor-fd N`.
+   The launcher uses the pipe’s allocated read descriptor N, leaving
+   descriptors owned by the Go runtime untouched. The example below
+   and `-print` illustrate N = 3. Only the descriptor number enters argv.
    The JSON is capped at 32KiB so the pre-exec pipe write
    cannot block waiting for visor. Extra visor args cannot set identity flags, including
    `-verified-actor-fd`. visor stdio is not an HTTP server. Typing
@@ -93,4 +92,4 @@ mcp-visor serve -client-id spiffe://example.test/agent/investigation -session-id
 `-client-short-name` is opt-in (`-client-id investigation`). Last-segment
 names are not unique across URI prefixes, so visor `identities[]` must
 be written for the identifier the gateway actually emits. The verified
-context on fd 3 still carries the full acting-agent URI.
+context on the actor pipe still carries the full acting-agent URI.

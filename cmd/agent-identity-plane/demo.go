@@ -142,14 +142,14 @@ func cmdDemo(args []string) error {
 			} else if err := m.Complete(); err != nil {
 				report(false, "visor-session: mapping FAIL "+err.Error())
 			} else {
-				_, args, err := visorsession.Command("mcp-visor", m, []string{"-policy", "policy.yaml"})
+				_, args, err := visorsession.Command("mcp-visor", m, 3, []string{"-policy", "policy.yaml"})
 				if err != nil {
 					report(false, "visor-session: mapping FAIL "+err.Error())
 				} else {
 					report(true, fmt.Sprintf("visor-session: mapping client_id=%s session_id=%s argv=%s",
 						m.ClientID, m.SessionID, visorsession.FormatArgv("mcp-visor", args)))
 				}
-				_, _, err = visorsession.Command("mcp-visor", m, []string{"-client-id", "spoofed"})
+				_, _, err = visorsession.Command("mcp-visor", m, 3, []string{"-client-id", "spoofed"})
 				report(errors.Is(err, visorsession.ErrIdentityArgs),
 					fmt.Sprintf("visor-session: typed_client_id deny err=%v", err))
 			}

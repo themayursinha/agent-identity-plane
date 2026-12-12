@@ -29,9 +29,6 @@ const (
 	// AccessTokenEnv is the optional STS token source for visor-session.
 	// It is stripped from the visor child environment.
 	AccessTokenEnv = "AIP_ACCESS_TOKEN"
-	// ActorFD is the process-start descriptor visor reads for
-	// VerifiedActorContext. stdin/stdout/stderr stay 0/1/2.
-	ActorFD = 3
 )
 
 var (
@@ -219,9 +216,12 @@ func RejectIdentityArgs(extra []string) error {
 }
 
 // Command returns visor-bin and argv: serve -client-id <mapping>
-// -session-id <mapping> -verified-actor-fd 3 plus extra policy flags.
+// -session-id <mapping> -verified-actor-fd N plus extra policy flags.
 // Extra may not set identity flags. Mapping must be Complete.
-func Command(visorBin string, m visoradapter.Mapping, extra []string) (string, []string, error) {
+func Command(visorBin string, m visoradapter.Mapping, fd int, extra []string) (string, []string, error) {
+	if fd < 3 {
+		return "", nil, fmt.Errorf("visorsession: invalid actor descriptor")
+	}
 	if strings.TrimSpace(visorBin) == "" {
 		return "", nil, fmt.Errorf("visorsession: visor-bin required")
 	}
@@ -235,7 +235,7 @@ func Command(visorBin string, m visoradapter.Mapping, extra []string) (string, [
 		"serve",
 		"-client-id", m.ClientID,
 		"-session-id", m.SessionID,
-		"-verified-actor-fd", strconv.Itoa(ActorFD),
+		"-verified-actor-fd", strconv.Itoa(fd),
 	}
 	args = append(args, extra...)
 	return visorBin, args, nil

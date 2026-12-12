@@ -32,17 +32,6 @@ func cmdVisorSession(args []string) error {
 	if token == "" {
 		token = os.Getenv(visorsession.AccessTokenEnv)
 	}
-	// Claim the actor pipe before network I/O can allocate fd 3 for Go's poller.
-	var reader, writer *os.File
-	if !*printOnly {
-		var err error
-		reader, writer, err = reserveActorPipe()
-		if err != nil {
-			return err
-		}
-		defer reader.Close()
-		defer writer.Close()
-	}
 	kf, err := visorsession.LoadProofKey(*dpopKey)
 	if err != nil {
 		return err
@@ -57,7 +46,19 @@ func cmdVisorSession(args []string) error {
 	if err != nil {
 		return err
 	}
-	name, argv, err := visorsession.Command(*visorBin, m, extra)
+	// The Go runtime may own fd 3. Pass the allocated descriptor without dup2.
+	fd := 3 // illustrative descriptor for -print
+	var reader, writer *os.File
+	if !*printOnly {
+		reader, writer, err = os.Pipe()
+		if err != nil {
+			return err
+		}
+		fd = int(reader.Fd())
+		defer reader.Close()
+		defer writer.Close()
+	}
+	name, argv, err := visorsession.Command(*visorBin, m, fd, extra)
 	if err != nil {
 		return err
 	}

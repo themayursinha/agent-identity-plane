@@ -12,22 +12,9 @@ import (
 	"github.com/themayursinha/agent-identity-plane/internal/visorsession"
 )
 
-func reserveActorPipe() (*os.File, *os.File, error) {
-	r, w, err := os.Pipe()
-	if err != nil {
-		return nil, nil, err
-	}
-	if r.Fd() != visorsession.ActorFD {
-		_ = r.Close()
-		_ = w.Close()
-		return nil, nil, fmt.Errorf("visor-session: actor fd %d unavailable", visorsession.ActorFD)
-	}
-	return r, w, nil
-}
-
 // execVisor replaces this process with mcp-visor so SIGTERM hits visor,
 // not a wrapper. The STS token is not in the child environment. actorJSON
-// is written to a pipe reserved on fd 3 (CLOEXEC cleared). The write is
+// is written to a dedicated pipe (CLOEXEC cleared). The write is
 // non-blocking so a pipe smaller than the payload fails closed instead of
 // waiting for visor to become the reader.
 func execVisor(name string, args []string, actorJSON []byte, r, w *os.File) error {

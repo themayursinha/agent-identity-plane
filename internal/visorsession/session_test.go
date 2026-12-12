@@ -103,7 +103,12 @@ func TestFetchIdentityOnlyMapping(t *testing.T) {
 	if m.SessionID == "" {
 		t.Fatal("empty session-id")
 	}
-	name, args, err := visorsession.Command("mcp-visor", m, []string{"-policy", "policy.yaml"})
+	for _, fd := range []int{-1, 0, 1, 2} {
+		if _, _, err := visorsession.Command("mcp-visor", m, fd, nil); err == nil {
+			t.Fatalf("accepted reserved descriptor %d", fd)
+		}
+	}
+	name, args, err := visorsession.Command("mcp-visor", m, 7, []string{"-policy", "policy.yaml"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +116,7 @@ func TestFetchIdentityOnlyMapping(t *testing.T) {
 		t.Fatalf("bin %s", name)
 	}
 	got := visorsession.FormatArgv(name, args)
-	want := "mcp-visor serve -client-id " + m.ClientID + " -session-id " + m.SessionID + " -verified-actor-fd 3 -policy policy.yaml"
+	want := "mcp-visor serve -client-id " + m.ClientID + " -session-id " + m.SessionID + " -verified-actor-fd 7 -policy policy.yaml"
 	if got != want {
 		t.Fatalf("argv %q want %q", got, want)
 	}
@@ -158,7 +163,7 @@ func TestCommandRejectsIdentityFlags(t *testing.T) {
 		{"-verified-actor-file", "/tmp/actor.json"},
 	}
 	for _, extra := range cases {
-		_, _, err := visorsession.Command("mcp-visor", m, extra)
+		_, _, err := visorsession.Command("mcp-visor", m, 3, extra)
 		if !errors.Is(err, visorsession.ErrIdentityArgs) {
 			t.Fatalf("extra %q: %v", extra, err)
 		}
@@ -166,7 +171,7 @@ func TestCommandRejectsIdentityFlags(t *testing.T) {
 }
 
 func TestCommandRejectsIncompleteMapping(t *testing.T) {
-	_, _, err := visorsession.Command("mcp-visor", visoradapter.Mapping{ClientID: "x"}, nil)
+	_, _, err := visorsession.Command("mcp-visor", visoradapter.Mapping{ClientID: "x"}, 3, nil)
 	if !errors.Is(err, visorsession.ErrMapping) {
 		t.Fatalf("got %v", err)
 	}
@@ -533,7 +538,7 @@ func TestCommandThenStubVisor(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := completeMapping()
-	name, args, err := visorsession.Command(bin, m, []string{"-policy", "policy.yaml"})
+	name, args, err := visorsession.Command(bin, m, 3, []string{"-policy", "policy.yaml"})
 	if err != nil {
 		t.Fatal(err)
 	}
