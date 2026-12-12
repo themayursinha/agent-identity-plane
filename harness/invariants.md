@@ -258,7 +258,8 @@ version is operator-ready. It is not a Production claim.
 A complete visor-gateway mapping includes a sealed `verified_actor` object
 produced only after STS+DPoP verification. `visor-session` execs
 `mcp-visor serve -client-id … -session-id … -verified-actor-fd 3` and
-writes that JSON to a pipe dup2'd onto fd 3. Extra visor arguments cannot
+writes that JSON to a pipe reserved on fd 3 before gateway I/O.
+An occupied fd 3 causes startup to fail. Extra visor arguments cannot
 set `-verified-actor-fd` or file aliases. MCP `tools/call` fields are
 never a source of this type. Hand-starting visor without that fd remains
 spoofable (Mode A). This is not a Production claim.

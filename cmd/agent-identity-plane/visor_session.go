@@ -32,6 +32,17 @@ func cmdVisorSession(args []string) error {
 	if token == "" {
 		token = os.Getenv(visorsession.AccessTokenEnv)
 	}
+	// Claim the actor pipe before network I/O can allocate fd 3 for Go's poller.
+	var reader, writer *os.File
+	if !*printOnly {
+		var err error
+		reader, writer, err = reserveActorPipe()
+		if err != nil {
+			return err
+		}
+		defer reader.Close()
+		defer writer.Close()
+	}
 	kf, err := visorsession.LoadProofKey(*dpopKey)
 	if err != nil {
 		return err
@@ -58,5 +69,5 @@ func cmdVisorSession(args []string) error {
 	if err != nil {
 		return err
 	}
-	return execVisor(name, argv, raw)
+	return execVisor(name, argv, raw, reader, writer)
 }

@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"strings"
 	"syscall"
 	"testing"
@@ -56,5 +57,21 @@ func TestWriteActorPipeFailsWhenPipeFull(t *testing.T) {
 	}
 	if err := writeActorPipe(fd, []byte(`{"version":"1"}`)); err == nil || !strings.Contains(err.Error(), "pipe capacity") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestVisorSessionRefusesOccupiedActorFD(t *testing.T) {
+	if os.Getenv("AIP_TEST_BUSY_FD") == "1" {
+		err := cmdVisorSession([]string{"-gateway", "http://127.0.0.1/session", "-dpop-key", "unused"})
+		if err == nil || !strings.Contains(err.Error(), "actor fd 3 unavailable") {
+			t.Fatalf("expected refusal before key loading, got %v", err)
+		}
+		return
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestVisorSessionRefusesOccupiedActorFD$")
+	cmd.Env = append(os.Environ(), "AIP_TEST_BUSY_FD=1")
+	cmd.ExtraFiles = []*os.File{os.Stdin}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
 	}
 }
