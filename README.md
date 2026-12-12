@@ -9,7 +9,7 @@ Agent Identity Plane is a self-hosted Agent Registry + Security Token Service (S
 
 The design composes RFC 8693, WIMSE identifiers, and the AIMS (`draft-klrc-aiagent-auth`) profile. It does not require a live SPIRE Workload API: workload credentials are verified from a JWKS bundle (file, HTTPS URL, or OIDC discovery).
 
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](go.mod)
+[![Go Version](https://img.shields.io/badge/Go-1.27.5+-00ADD8?style=flat&logo=go)](go.mod)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/themayursinha/agent-identity-plane/actions/workflows/ci.yml/badge.svg)](https://github.com/themayursinha/agent-identity-plane/actions/workflows/ci.yml)
 
